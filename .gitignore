@@ -1,0 +1,28 @@
+
+# Environment variables
+.env
+.env.*
+
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Frontend
+node_modules/
+dist/
+build/
+
+# Uploaded documents
+storage/documents/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
