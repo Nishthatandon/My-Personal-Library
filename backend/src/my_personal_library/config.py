@@ -1,19 +1,24 @@
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pathlib import Path
+from pydantic import SecretStr
 
+# config.py -> my_personal_library -> src -> backend -> project root
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 class Settings(BaseSettings):
 
-    APP_NAME: str = "My Personal Library"
+    app_name: str = "My Personal Library"
 
-    APP_VERSION: str = "0.1.0"
+    app_version: str = "0.1.0"
 
-    DATABASE_URL: str
+    database_url: SecretStr # reduce the risk of sec exposure from logs or something
 
     model_config = SettingsConfigDict(
-        env_file="../.env",
+        env_file=PROJECT_ROOT/".env",
         env_file_encoding="utf-8",
-        extra="ignore"
+        extra="ignore",
+        case_sensitive=False
     )
 
 

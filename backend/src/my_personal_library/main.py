@@ -8,8 +8,8 @@ from my_personal_library.database.session import (
 
 
 app = FastAPI(
-    title=settings.APP_NAME,
-    version=settings.APP_VERSION,
+    title=settings.app_name,
+    version=settings.app_version,
     description="A private, AI-powered personal knowledge library."
 )
 
@@ -18,7 +18,7 @@ app = FastAPI(
 def root():
     return {
         "message": "Welcome to My Personal Library",
-        "version": settings.APP_VERSION
+        "version": settings.app_version
     }
 
 
