@@ -27,4 +27,4 @@ storage/documents/
 # Logs
 *.log
 
-data/
+/data/
