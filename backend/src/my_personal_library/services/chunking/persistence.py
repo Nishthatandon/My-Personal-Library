@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from my_personal_library.models.document import Document
 from my_personal_library.models.document_chunk import DocumentChunk
 from my_personal_library.services.chunking.chunker import (
+    TextChunk,
     TextChunker,
 )
 
@@ -19,22 +20,17 @@ class EmptyDocumentContentError(Exception):
     """Raised when there is no content to persist."""
 
 
-def persist_document_chunks(
+def persist_chunks(
     db: Session,
     document_id: UUID,
-    text: str,
-    metadata: dict | None = None,
-    chunker: TextChunker | None = None,
+    chunks: list[TextChunk],
 ) -> list[DocumentChunk]:
     """
-    Split extracted document text and persist its chunks.
+    Persist pre-created chunks for a document.
 
-    Existing chunks for this document are replaced.
-    The caller is responsible for committing or rolling back
-    the database transaction.
+    Existing chunks are replaced.
+    The caller is responsible for committing or rolling back.
     """
-
-    # 1. Verify that the parent document exists.
     document = db.get(Document, document_id)
 
     if document is None:
@@ -42,27 +38,17 @@ def persist_document_chunks(
             f"Document {document_id} does not exist."
         )
 
-    # 2. Split the extracted text.
-    text_chunker = chunker or TextChunker()
-
-    chunks = text_chunker.chunk(
-        text=text,
-        metadata=metadata,
-    )
-
     if not chunks:
         raise EmptyDocumentContentError(
-            "No text content was available for chunking."
+            "No chunks were provided for persistence."
         )
 
-    # 3. Remove existing chunks for this document.
     db.execute(
         delete(DocumentChunk).where(
             DocumentChunk.document_id == document_id
         )
     )
 
-    # 4. Convert TextChunk objects into database models.
     db_chunks = [
         DocumentChunk(
             document_id=document_id,
@@ -75,8 +61,31 @@ def persist_document_chunks(
         for chunk in chunks
     ]
 
-    # 5. Add and flush the records.
     db.add_all(db_chunks)
     db.flush()
 
     return db_chunks
+
+
+def persist_document_chunks(
+    db: Session,
+    document_id: UUID,
+    text: str,
+    metadata: dict | None = None,
+    chunker: TextChunker | None = None,
+) -> list[DocumentChunk]:
+    """
+    Split extracted document text and persist its chunks.
+    """
+    text_chunker = chunker or TextChunker()
+
+    chunks = text_chunker.chunk(
+        text=text,
+        metadata=metadata,
+    )
+
+    return persist_chunks(
+        db=db,
+        document_id=document_id,
+        chunks=chunks,
+    )

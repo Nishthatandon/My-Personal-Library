@@ -7,11 +7,13 @@ from my_personal_library.models import Document, DocumentChunk, DocumentStatus
 from my_personal_library.services.chunking.chunker import (
     ChunkingConfig,
     TextChunker,
+    TextChunk,
 )
 from my_personal_library.services.chunking.persistence import (
     DocumentNotFoundError,
     EmptyDocumentContentError,
     persist_document_chunks,
+    persist_chunks,
 )
 
 
@@ -194,3 +196,70 @@ def test_rollback_preserves_existing_chunks(db_session, chunker):
     restored_contents = [chunk.content for chunk in restored_chunks]
 
     assert restored_contents == old_contents
+
+def test_persist_chunks_rejects_nonexistent_document(db_session):
+    chunks = [
+        TextChunk(
+            content="Some content.",
+            chunk_index=0,
+            start_char=0,
+            end_char=13,
+            metadata={"page_number": 1},
+        )
+    ]
+
+    with pytest.raises(DocumentNotFoundError):
+        persist_chunks(
+            db=db_session,
+            document_id=uuid.uuid4(),
+            chunks=chunks,
+        )
+
+def test_persist_chunks_rejects_empty_list(db_session):
+    document = create_document(db_session)
+
+    with pytest.raises(EmptyDocumentContentError):
+        persist_chunks(
+            db=db_session,
+            document_id=document.id,
+            chunks=[],
+        )
+
+def test_persist_chunks_preserves_page_metadata(db_session):
+    document = create_document(db_session)
+
+    chunks = [
+        TextChunk(
+            content="Content from page one.",
+            chunk_index=0,
+            start_char=0,
+            end_char=23,
+            metadata={"page_number": 1},
+        ),
+        TextChunk(
+            content="Content from page two.",
+            chunk_index=1,
+            start_char=0,
+            end_char=23,
+            metadata={"page_number": 2},
+        ),
+    ]
+
+    persisted_chunks = persist_chunks(
+        db=db_session,
+        document_id=document.id,
+        chunks=chunks,
+    )
+
+    db_session.commit()
+
+    saved_chunks = get_document_chunks(db_session, document.id)
+
+    assert len(persisted_chunks) == 2
+    assert len(saved_chunks) == 2
+
+    assert saved_chunks[0].chunk_index == 0
+    assert saved_chunks[0].metadata_json == {"page_number": 1}
+
+    assert saved_chunks[1].chunk_index == 1
+    assert saved_chunks[1].metadata_json == {"page_number": 2}
