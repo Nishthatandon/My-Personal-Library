@@ -184,7 +184,7 @@ def get_document(
     return document
 
 
-@router.put(
+@router.patch(
     "/{document_id}",
     response_model=DocumentResponse,
     status_code=status.HTTP_200_OK,
