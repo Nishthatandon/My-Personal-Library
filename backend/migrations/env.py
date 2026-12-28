@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, pool
 
 from my_personal_library.config import settings
 from my_personal_library.database.session import Base
-from my_personal_library.models import Document  # noqa: F401
+from my_personal_library.models import Document, DocumentChunk  # noqa: F401
 
 
 config = context.config
